@@ -1,0 +1,13 @@
+[package]
+name = "sudoku"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+crossterm = "0.29.0"
+rand = "0.10.5"
+ratatui = "0.30.2"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
