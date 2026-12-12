@@ -33,7 +33,7 @@ pub fn find_conflicts(grid: &Grid) -> Conflicts {
         for pos in unit.cells() {
             if let Some(digit) = grid.get(pos) {
                 let idx = usize::from(digit.get() - 1);
-                seen[idx].push(pos); //gasit pozitie cu conflict
+                seen[idx].push(pos); //retin poz cifrei din unitate
             }
         }
         for group in seen {
@@ -75,11 +75,11 @@ mod tests {
         345286179";
 
     fn p(row: u8, col: u8) -> Pos {
-        Pos::new(row, col).expect("poziție validă")
+        Pos::new(row, col).expect("pozitie valida")
     }
 
     fn d(value: u8) -> Digit {
-        Digit::new(value).expect("cifră validă")
+        Digit::new(value).expect("cifra valida")
     }
 
     #[test]

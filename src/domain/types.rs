@@ -56,58 +56,120 @@ impl Pos {
 
     #[must_use]
     pub fn units(self) -> [Unit; 3] {
-        //pozitia(rand, col, careul)
         [
-            Unit::Row(self.row),
-            Unit::Col(self.col),
-            Unit::Box(self.box_index()),
+            //tip si pozitie rand/col/careu
+            Unit {
+                kind: UnitKind::Row,
+                index: self.row,
+            },
+            Unit {
+                kind: UnitKind::Col,
+                index: self.col,
+            },
+            Unit {
+                kind: UnitKind::Box,
+                index: self.box_index(),
+            },
         ]
     }
 
     pub fn peers(self) -> impl Iterator<Item = Self> {
         //pozitille care impart row/col/careu cu pozitia data
-        let row_peers = Unit::Row(self.row)
-            .cells()
-            .filter(move |&p| p.col != self.col);
-        let col_peers = Unit::Col(self.col)
-            .cells()
-            .filter(move |&p| p.row != self.row);
-        let box_peers = Unit::Box(self.box_index())
-            .cells()
-            .filter(move |&p| p.row != self.row && p.col != self.col);
+        let row_peers = Unit {
+            kind: UnitKind::Row,
+            index: self.row,
+        }
+        .cells()
+        .filter(move |&p| p.col != self.col);
+
+        let col_peers = Unit {
+            kind: UnitKind::Col,
+            index: self.col,
+        }
+        .cells()
+        .filter(move |&p| p.row != self.row);
+
+        let box_peers = Unit {
+            kind: UnitKind::Box,
+            index: self.box_index(),
+        }
+        .cells()
+        .filter(move |&p| p.row != self.row && p.col != self.col);
 
         row_peers.chain(col_peers).chain(box_peers)
     }
 
     pub fn all() -> impl Iterator<Item = Self> {
+        //toate poz rand cu rand
         (0..9).flat_map(|row| (0..9).map(move |col| Self { row, col }))
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Unit {
-    //unitatile tabelei(27) cu index 0~8
-    Row(u8),
-    Col(u8),
-    Box(u8),
+pub enum UnitKind {
+    Row,
+    Col,
+    Box,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Unit {
+    //o unitate cu index, tip
+    kind: UnitKind,
+    index: u8,
 }
 
 impl Unit {
+    #[must_use]
+    pub fn new(kind: UnitKind, index: u8) -> Option<Self> {
+        if index < 9 {
+            Some(Self { kind, index })
+        } else {
+            None
+        }
+    }
+
+    #[must_use]
+    pub fn kind(self) -> UnitKind {
+        self.kind
+    }
+
+    #[must_use]
+    pub fn index(self) -> u8 {
+        self.index
+    }
+
     pub fn all() -> impl Iterator<Item = Self> {
+        //pt unitati luate pe rand
         (0..9_u8)
-            .map(Self::Row) //intai randurile
-            .chain((0..9_u8).map(Self::Col)) //urm coloanele
-            .chain((0..9_u8).map(Self::Box)) //careul in care se afla unitatea
+            .map(|index| Self {
+                kind: UnitKind::Row,
+                index,
+            }) //randuri
+            .chain((0..9_u8).map(|index| Self {
+                kind: UnitKind::Col,
+                index,
+            })) // apoi coloanele
+            .chain((0..9_u8).map(|index| Self {
+                kind: UnitKind::Box,
+                index,
+            })) // apoi careurile
     }
 
     pub fn cells(self) -> impl Iterator<Item = Pos> {
-        //pozitiile din unitate
-        (0..9_u8).map(move |i| match self {
-            Self::Row(r) => Pos { row: r, col: i },
-            Self::Col(c) => Pos { row: i, col: c },
-            Self::Box(b) => Pos {
-                row: (b / 3) * 3 + (i / 3),
-                col: (b % 3) * 3 + (i % 3),
+        (0..9_u8).map(move |i| match self.kind {
+            //cele 9 pos din unitate
+            UnitKind::Row => Pos {
+                row: self.index,
+                col: i,
+            },
+            UnitKind::Col => Pos {
+                row: i,
+                col: self.index,
+            },
+            UnitKind::Box => Pos {
+                row: (self.index / 3) * 3 + (i / 3),
+                col: (self.index % 3) * 3 + (i % 3),
             },
         })
     }
@@ -117,6 +179,10 @@ impl Unit {
 mod tests {
     use super::*;
     use std::collections::HashSet;
+
+    fn u(kind: UnitKind, index: u8) -> Unit {
+        Unit::new(kind, index).expect("unit valid")
+    }
 
     #[test]
     fn zero_not_valid() {
@@ -185,7 +251,7 @@ mod tests {
             assert_eq!(unique.len(), 9);
         }
 
-        let box4: HashSet<Pos> = Unit::Box(4).cells().collect();
+        let box4: HashSet<Pos> = u(UnitKind::Box, 4).cells().collect();
         assert!(box4.contains(&Pos::new(3, 3).unwrap()));
         assert!(box4.contains(&Pos::new(4, 4).unwrap()));
         assert!(box4.contains(&Pos::new(5, 5).unwrap()));
