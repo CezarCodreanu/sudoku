@@ -228,5 +228,4 @@ mod tests {
         let solution: Grid = SOLUTION.parse().unwrap();
         assert_eq!(count_solutions(&solution, usize::MAX), 1);
     }
-
 }

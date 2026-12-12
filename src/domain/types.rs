@@ -23,6 +23,14 @@ pub struct Pos {
     col: u8,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Direction {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
 impl Pos {
     #[must_use]
     pub fn new(row: u8, col: u8) -> Option<Self> {
@@ -102,6 +110,18 @@ impl Pos {
     pub fn all() -> impl Iterator<Item = Self> {
         //toate poz rand cu rand
         (0..9).flat_map(|row| (0..9).map(move |col| Self { row, col }))
+    }
+
+    #[must_use]
+    pub fn step(self, dir: Direction) -> Self {
+        //pozitia vecina cu wrap la margini
+        let (row, col) = match dir {
+            Direction::Up => ((self.row + 8) % 9, self.col),
+            Direction::Down => ((self.row + 1) % 9, self.col),
+            Direction::Left => (self.row, (self.col + 8) % 9),
+            Direction::Right => (self.row, (self.col + 1) % 9),
+        };
+        Self { row, col }
     }
 }
 
@@ -432,5 +452,35 @@ mod tests {
 
         let all_digits: Vec<u8> = DigitSet::ALL.into_iter().map(Digit::get).collect();
         assert_eq!(all_digits, (1..=9).collect::<Vec<u8>>());
+    }
+
+    #[test]
+    fn step_movewrap_edges() {
+        let top_left = Pos::new(0, 0).unwrap();
+        assert_eq!(top_left.step(Direction::Up), Pos::new(8, 0).unwrap());
+        assert_eq!(top_left.step(Direction::Left), Pos::new(0, 8).unwrap());
+        assert_eq!(top_left.step(Direction::Down), Pos::new(1, 0).unwrap());
+        assert_eq!(top_left.step(Direction::Right), Pos::new(0, 1).unwrap());
+
+        let bottom_right = Pos::new(8, 8).unwrap();
+        assert_eq!(bottom_right.step(Direction::Down), Pos::new(0, 8).unwrap());
+        assert_eq!(bottom_right.step(Direction::Right), Pos::new(8, 0).unwrap());
+    }
+
+    #[test]
+    fn return_to_start() {
+        let start = Pos::new(3, 5).unwrap();
+        for dir in [
+            Direction::Up,
+            Direction::Down,
+            Direction::Left,
+            Direction::Right,
+        ] {
+            let mut cur = start;
+            for _ in 0..9 {
+                cur = cur.step(dir);
+            }
+            assert_eq!(cur, start);
+        }
     }
 }
