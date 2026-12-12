@@ -105,6 +105,79 @@ impl Pos {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct DigitSet(u16); //1..=9 stocata pe biti in u16
+
+impl DigitSet {
+    pub const EMPTY: Self = Self(0);
+    pub const ALL: Self = Self(0b11_1111_1110);
+
+    //bitul este setat daca cifra e in multime
+
+    fn bit(digit: Digit) -> u16 {
+        1_u16 << digit.get()
+    }
+
+    #[must_use]
+    pub fn contains(self, digit: Digit) -> bool {
+        self.0 & Self::bit(digit) != 0
+    }
+
+    pub fn insert(&mut self, digit: Digit) {
+        self.0 |= Self::bit(digit);
+    }
+
+    pub fn remove(&mut self, digit: Digit) {
+        self.0 &= !Self::bit(digit);
+    }
+
+    #[must_use]
+    pub fn len(self) -> u32 {
+        self.0.count_ones()
+    }
+
+    #[must_use]
+    pub fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    #[must_use] //cifrele din oricare doua multimi
+    pub fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
+    #[must_use]
+    pub fn complement(self) -> Self {
+        //nu sunt in multime
+        Self(!self.0 & Self::ALL.0)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct DigitSetIter(u16);
+
+impl Iterator for DigitSetIter {
+    type Item = Digit;
+
+    fn next(&mut self) -> Option<Digit> {
+        if self.0 == 0 {
+            return None;
+        }
+        let tz = self.0.trailing_zeros();
+        self.0 &= self.0 - 1;
+        u8::try_from(tz).ok().and_then(Digit::new)
+    }
+}
+
+impl IntoIterator for DigitSet {
+    type Item = Digit;
+    type IntoIter = DigitSetIter;
+
+    fn into_iter(self) -> Self::IntoIter {
+        DigitSetIter(self.0)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum UnitKind {
     Row,
@@ -182,6 +255,10 @@ mod tests {
 
     fn u(kind: UnitKind, index: u8) -> Unit {
         Unit::new(kind, index).expect("unit valid")
+    }
+
+    fn d(value: u8) -> Digit {
+        Digit::new(value).expect("cifra valida")
     }
 
     #[test]
@@ -286,5 +363,74 @@ mod tests {
                 assert!(b.peers().any(|p| p == a));
             }
         }
+    }
+
+    #[test]
+    fn set_and_all_empty() {
+        assert!(DigitSet::EMPTY.is_empty());
+        assert_eq!(DigitSet::EMPTY.len(), 0);
+        assert!(!DigitSet::ALL.is_empty());
+        assert_eq!(DigitSet::ALL.len(), 9);
+    }
+
+    #[test]
+    fn set_i_r_d() {
+        let mut set = DigitSet::EMPTY;
+        set.insert(d(4));
+        assert!(set.contains(d(4)));
+        assert_eq!(set.len(), 1);
+
+        //cifra iar
+        set.insert(d(4));
+        assert_eq!(set.len(), 1);
+
+        set.remove(d(4));
+        assert!(!set.contains(d(4)));
+        assert!(set.is_empty());
+    }
+
+    #[test]
+    fn set_complementset_bits() {
+        assert_eq!(DigitSet::ALL.complement(), DigitSet::EMPTY);
+        assert_eq!(DigitSet::EMPTY.complement(), DigitSet::ALL);
+        assert_eq!(DigitSet::EMPTY.complement().len(), 9);
+
+        let mut partial = DigitSet::EMPTY;
+        partial.insert(d(1));
+        partial.insert(d(9));
+        let comp = partial.complement();
+        assert_eq!(comp.len(), 7);
+        assert!(!comp.contains(d(1)));
+        assert!(!comp.contains(d(9)));
+        assert!(comp.contains(d(5)));
+    }
+
+    #[test]
+    fn set_union() {
+        let mut a = DigitSet::EMPTY;
+        a.insert(d(2));
+        a.insert(d(5));
+
+        let mut b = DigitSet::EMPTY;
+        b.insert(d(5));
+        b.insert(d(9));
+
+        let united = a.union(b);
+        let digits: Vec<u8> = united.into_iter().map(Digit::get).collect();
+        assert_eq!(digits, vec![2, 5, 9]);
+    }
+
+    #[test]
+    fn set_asc_order() {
+        let mut set = DigitSet::EMPTY;
+        set.insert(d(9));
+        set.insert(d(2));
+        set.insert(d(5));
+
+        let collected: Vec<u8> = set.into_iter().map(Digit::get).collect();
+        assert_eq!(collected, vec![2, 5, 9]);
+
+        let all_digits: Vec<u8> = DigitSet::ALL.into_iter().map(Digit::get).collect();
+        assert_eq!(all_digits, (1..=9).collect::<Vec<u8>>());
     }
 }
