@@ -1341,7 +1341,6 @@ name = "sudoku"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "crossterm",
  "rand 0.10.5",
  "ratatui",
 ]
