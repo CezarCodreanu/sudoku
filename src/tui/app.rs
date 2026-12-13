@@ -39,3 +39,37 @@ impl App {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::difficulty::Difficulty;
+    use crate::domain::generator::Puzzle;
+    use crate::domain::grid::Grid;
+    use crate::domain::types::Pos;
+    use ratatui::crossterm::event::KeyCode;
+
+    const PUZZLE: &str =
+        "53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79";
+
+    fn sample_app(now: Instant) -> App {
+        let grid: Grid = PUZZLE.parse().unwrap();
+        let puzzle = Puzzle::from_givens(grid, Difficulty::Medium).unwrap();
+        App::new(Game::new(puzzle, now))
+    }
+
+    #[test]
+    fn handle_key_moves_cursor_and_quits() {
+        let now = Instant::now();
+        let mut app = sample_app(now);
+
+        assert_eq!(app.game().cursor(), Pos::new(0, 0).unwrap());
+        assert!(!app.should_quit());
+
+        app.handle_key(KeyEvent::from(KeyCode::Right), now);
+        assert_eq!(app.game().cursor(), Pos::new(0, 1).unwrap());
+
+        app.handle_key(KeyEvent::from(KeyCode::Char('q')), now);
+        assert!(app.should_quit());
+    }
+}

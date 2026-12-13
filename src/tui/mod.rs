@@ -2,6 +2,7 @@ pub mod app;
 pub mod format;
 pub mod input;
 pub mod render;
+pub mod theme;
 
 use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{self, Event, KeyEventKind};

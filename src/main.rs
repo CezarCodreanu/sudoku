@@ -6,7 +6,7 @@ use sudoku::tui::{self, app::App};
 
 fn main() -> anyhow::Result<()> {
     let mut rng = rand::rng();
-    let puzzle = generate(Difficulty::Medium, &mut rng);
+    let puzzle = generate(Difficulty::Easy, &mut rng);
     let app = App::new(Game::new(puzzle, Instant::now()));
 
     let mut terminal = ratatui::init();
