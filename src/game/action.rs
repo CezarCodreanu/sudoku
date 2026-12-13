@@ -6,6 +6,5 @@ pub enum Action {
     MoveTo(Pos),
     Enter(Digit),
     Clear,
-    TogglePause,
     ToggleCheckMode,
 }

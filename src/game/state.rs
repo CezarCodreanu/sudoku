@@ -11,7 +11,6 @@ use crate::domain::types::Pos;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
     Playing,
-    Paused,
     Won,
 }
 
@@ -54,13 +53,6 @@ impl Game {
         //singura cale prin care se schimba starea
         match self.status {
             Status::Won => {}
-            Status::Paused => {
-                //pe pauza merge doar TogglePause
-                if action == Action::TogglePause {
-                    self.status = Status::Playing;
-                    self.timer.resume(now);
-                }
-            }
             Status::Playing => self.update_playing(action, now),
         }
     }
@@ -85,10 +77,6 @@ impl Game {
                     //sterge cifra si recalculeaza conflictele
                     self.conflicts = find_conflicts(&self.board.to_grid());
                 }
-            }
-            Action::TogglePause => {
-                self.status = Status::Paused;
-                self.timer.pause(now);
             }
             Action::ToggleCheckMode => {
                 self.check_mode = match self.check_mode {
@@ -252,31 +240,6 @@ mod tests {
         assert_eq!(game.check_mode(), CheckMode::Strict);
         assert!(game.is_error(p(0, 2)));
         assert!(!game.is_error(p(0, 0))); //celulele date nu sunt erori
-    }
-
-    #[test]
-    fn pause_blocks_game() {
-        let t0 = Instant::now();
-        let mut game = sample_game(t0);
-
-        game.update(Action::TogglePause, t0 + Duration::from_secs(10));
-        assert_eq!(game.status(), Status::Paused);
-
-        //ignorat cat timp e pe pauza
-        game.update(Action::MoveTo(p(0, 2)), t0 + Duration::from_secs(15));
-        game.update(Action::Enter(d(4)), t0 + Duration::from_secs(15));
-        assert_eq!(game.board().get(p(0, 2)), Cell::Empty);
-
-        game.update(Action::TogglePause, t0 + Duration::from_secs(60));
-        assert_eq!(game.status(), Status::Playing);
-        assert_eq!(
-            game.elapsed(t0 + Duration::from_secs(70)),
-            Duration::from_secs(20)
-        );
-
-        game.update(Action::MoveTo(p(0, 2)), t0 + Duration::from_secs(70));
-        game.update(Action::Enter(d(4)), t0 + Duration::from_secs(70));
-        assert_eq!(game.board().get(p(0, 2)), Cell::Filled(d(4)));
     }
 
     #[test]

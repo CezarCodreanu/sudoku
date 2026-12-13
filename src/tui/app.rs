@@ -1,75 +1,101 @@
-use super::input::{Command, map_key};
-use crate::game::state::Game;
-use ratatui::crossterm::event::KeyEvent;
+use super::input::{Command, MenuCommand, map_game_key, map_menu_key};
+use crate::domain::difficulty::Difficulty;
+use crate::domain::generator::generate;
+use crate::game::state::{Game, Status};
+use rand::Rng;
+use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use std::time::Instant;
 
 #[derive(Debug, Clone)]
-pub struct App {
-    game: Game,
+pub enum Screen {
+    Menu { selected: Difficulty },
+    Game(Game),
+}
+
+#[derive(Debug, Clone)]
+pub struct App<R> {
+    screen: Screen,
+    rng: R,
     should_quit: bool,
 }
 
-impl App {
+impl<R> App<R> {
     #[must_use]
-    pub fn new(game: Game) -> Self {
-        Self {
-            game,
-            should_quit: false,
-        }
-    }
-
-    #[must_use]
-    pub fn game(&self) -> &Game {
-        &self.game
+    pub fn screen(&self) -> &Screen {
+        &self.screen
     }
 
     #[must_use]
     pub fn should_quit(&self) -> bool {
         self.should_quit
     }
-
-    pub fn handle_key(&mut self, key: KeyEvent, now: Instant) {
-        let Some(cmd) = map_key(key) else {
-            //primeste o tasta si o aplica
-            return;
-        };
-        match cmd {
-            Command::Quit => self.should_quit = true,
-            Command::Play(action) => self.game.update(action, now),
-        }
-    }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::domain::difficulty::Difficulty;
-    use crate::domain::generator::Puzzle;
-    use crate::domain::grid::Grid;
-    use crate::domain::types::Pos;
-    use ratatui::crossterm::event::KeyCode;
-
-    const PUZZLE: &str =
-        "53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79";
-
-    fn sample_app(now: Instant) -> App {
-        let grid: Grid = PUZZLE.parse().unwrap();
-        let puzzle = Puzzle::from_givens(grid, Difficulty::Medium).unwrap();
-        App::new(Game::new(puzzle, now))
+impl<R: Rng> App<R> {
+    #[must_use]
+    pub fn new(rng: R) -> Self {
+        // porneste in meniu cu easy selectat
+        Self {
+            screen: Screen::Menu {
+                selected: Difficulty::Easy,
+            },
+            rng,
+            should_quit: false,
+        }
     }
 
-    #[test]
-    fn handle_key_moves_cursor_and_quits() {
-        let now = Instant::now();
-        let mut app = sample_app(now);
+    pub fn handle_key(&mut self, key: KeyEvent, now: Instant) {
+        //calculam tranzitia separat ca sa evitam conflictul cu borrow checker-ul
+        let next_screen = match &mut self.screen {
+            Screen::Menu { selected } => match map_menu_key(key) {
+                Some(MenuCommand::Up) => {
+                    *selected = selected.prev();
+                    None
+                }
+                Some(MenuCommand::Down) => {
+                    *selected = selected.next();
+                    None
+                }
+                Some(MenuCommand::Start) => {
+                    let puzzle = generate(*selected, &mut self.rng);
+                    Some(Screen::Game(Game::new(puzzle, now)))
+                }
+                Some(MenuCommand::Pick(diff)) => {
+                    let puzzle = generate(diff, &mut self.rng);
+                    Some(Screen::Game(Game::new(puzzle, now)))
+                }
+                Some(MenuCommand::Quit) => {
+                    self.should_quit = true;
+                    None
+                }
+                None => None,
+            },
+            Screen::Game(game) => {
+                if game.status() == Status::Won && key.code == KeyCode::Enter {
+                    Some(Screen::Menu {
+                        selected: game.difficulty(),
+                    })
+                } else {
+                    match map_game_key(key) {
+                        Some(Command::Quit) => {
+                            self.should_quit = true;
+                            None
+                        }
+                        Some(Command::BackToMenu) => Some(Screen::Menu {
+                            selected: game.difficulty(),
+                        }),
+                        Some(Command::Play(action)) => {
+                            game.update(action, now);
+                            None
+                        }
+                        None => None,
+                    }
+                }
+            }
+        };
 
-        assert_eq!(app.game().cursor(), Pos::new(0, 0).unwrap());
-        assert!(!app.should_quit());
-
-        app.handle_key(KeyEvent::from(KeyCode::Right), now);
-        assert_eq!(app.game().cursor(), Pos::new(0, 1).unwrap());
-
-        app.handle_key(KeyEvent::from(KeyCode::Char('q')), now);
-        assert!(app.should_quit());
+        if let Some(next) = next_screen {
+            self.screen = next;
+        }
     }
 }

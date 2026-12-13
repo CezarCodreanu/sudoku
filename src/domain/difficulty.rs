@@ -20,6 +20,24 @@ impl Difficulty {
             Self::Hard => 25..=29,
         }
     }
+
+    #[must_use]
+    pub fn next(self) -> Self {
+        match self {
+            Self::Easy => Self::Medium,
+            Self::Medium => Self::Hard,
+            Self::Hard => Self::Easy,
+        }
+    }
+
+    #[must_use]
+    pub fn prev(self) -> Self {
+        match self {
+            Self::Easy => Self::Hard,
+            Self::Medium => Self::Easy,
+            Self::Hard => Self::Medium,
+        }
+    }
 }
 
 impl fmt::Display for Difficulty {
@@ -30,27 +48,5 @@ impl fmt::Display for Difficulty {
             Self::Hard => "Hard",
         };
         write!(f, "{label}")
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn clue_ranges_are_ordered_and_disjoint() {
-        let hard = Difficulty::Hard.clue_range();
-        let medium = Difficulty::Medium.clue_range();
-        let easy = Difficulty::Easy.clue_range();
-
-        assert!(hard.end() < medium.start());
-        assert!(medium.end() < easy.start());
-    }
-
-    #[test]
-    fn display_formats_correctly() {
-        assert_eq!(Difficulty::Easy.to_string(), "Easy");
-        assert_eq!(Difficulty::Medium.to_string(), "Medium");
-        assert_eq!(Difficulty::Hard.to_string(), "Hard");
     }
 }

@@ -4,6 +4,7 @@ pub mod input;
 pub mod render;
 pub mod theme;
 
+use rand::Rng;
 use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{self, Event, KeyEventKind};
 use std::time::{Duration, Instant};
@@ -12,7 +13,7 @@ use app::App;
 
 const TICK: Duration = Duration::from_millis(200);
 
-pub fn run(terminal: &mut DefaultTerminal, mut app: App) -> anyhow::Result<()> {
+pub fn run<R: Rng>(terminal: &mut DefaultTerminal, mut app: App<R>) -> anyhow::Result<()> {
     while !app.should_quit() {
         //rulam TUI pana cand se cere quit
         let now = Instant::now();

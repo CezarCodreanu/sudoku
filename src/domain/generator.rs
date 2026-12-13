@@ -112,7 +112,7 @@ pub fn generate<R: Rng>(difficulty: Difficulty, rng: &mut R) -> Puzzle {
             best = Some((givens, solution));
         }
     }
-
+ 
     let (givens, solution) = best.expect("MAX_ATTEMPTS > 0");
     Puzzle {
         givens,
