@@ -2,6 +2,12 @@
 pub struct Digit(u8);
 
 impl Digit {
+
+    pub const ALL: [Self; 9] = [
+        Self(1), Self(2), Self(3), Self(4), Self(5),
+        Self(6), Self(7), Self(8), Self(9),
+    ];
+
     #[must_use]
     pub fn new(value: u8) -> Option<Self> {
         if (1..=9).contains(&value) {
@@ -215,6 +221,12 @@ pub struct Unit {
 }
 
 impl Unit {
+
+    pub const DIAGONAL_BOXES: [Self; 3] = [
+        Self { kind: UnitKind::Box, index: 0 },
+        Self { kind: UnitKind::Box, index: 4 },
+        Self { kind: UnitKind::Box, index: 8 },
+    ];
     #[must_use]
     pub fn new(kind: UnitKind, index: u8) -> Option<Self> {
         if index < 9 {

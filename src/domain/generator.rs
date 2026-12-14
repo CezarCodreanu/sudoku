@@ -4,12 +4,12 @@ use rand::{Rng, RngExt};
 use super::difficulty::Difficulty;
 use super::grid::Grid;
 use super::solver::{has_unique_solution, solve};
-use super::types::{Digit, Pos, Unit, UnitKind};
+use super::types::{Digit, Pos, Unit};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Puzzle {
     //indiciile, sol si dificultatea pentru un puzzle generat
-    givens: Grid, //solutie unica
+    givens: Grid, //indiciile
     solution: Grid,
     difficulty: Difficulty,
 }
@@ -18,7 +18,7 @@ impl Puzzle {
     #[must_use]
     pub fn from_givens(givens: Grid, difficulty: Difficulty) -> Option<Self> {
         if !has_unique_solution(&givens) {
-            //grila nu are solutie
+            //grila nu are solutie unica
             return None;
         }
         let solution = solve(&givens)?; //puzzle dintr un grid dat
@@ -45,21 +45,18 @@ impl Puzzle {
     }
 }
 
-fn random_full_grid<R: Rng>(rng: &mut R) -> Grid {
-    let mut grid = Grid::empty(); //grid complet random, valid
-    let mut digits: [Digit; 9] =
-        [1, 2, 3, 4, 5, 6, 7, 8, 9].map(|v| Digit::new(v).expect("cifrele 1..=9 sunt valide"));
+fn random_full_grid<R: Rng>(rng: &mut R) -> Option<Grid> {
+    let mut grid = Grid::empty();
+    let mut digits = Digit::ALL;
 
-    for box_idx in [0_u8, 4, 8] {
-        digits.shuffle(rng); //umplem careurile independente din diagonala
-        let unit = Unit::new(UnitKind::Box, box_idx).expect("0,4,8 valid");
+    for unit in Unit::DIAGONAL_BOXES {
+        digits.shuffle(rng); //casetele de pe diagonala nu au randuri/coloane comune
         for (pos, &digit) in unit.cells().zip(digits.iter()) {
             grid.set(pos, Some(digit));
         }
     }
 
-    solve(&grid) //rezolvam
-        .expect("0,4,8 independente, exista solutie")
+    solve(&grid)
 }
 
 fn remove_clues<R: Rng>(solution: &Grid, target: usize, rng: &mut R) -> Grid {
@@ -85,12 +82,8 @@ fn remove_clues<R: Rng>(solution: &Grid, target: usize, rng: &mut R) -> Grid {
 }
 
 /// genereaza un puzzle cu solutie unica pentru dificultatea data
-///
-/// # Panics
-///
-/// nu da panic, deci exista mereu un rezultat
 #[must_use]
-pub fn generate<R: Rng>(difficulty: Difficulty, rng: &mut R) -> Puzzle {
+pub fn generate<R: Rng>(difficulty: Difficulty, rng: &mut R) -> Option<Puzzle> {
     const MAX_ATTEMPTS: usize = 20;
     //puzzle generat cu dificultatea data si sol unica
     let range = difficulty.clue_range();
@@ -98,16 +91,18 @@ pub fn generate<R: Rng>(difficulty: Difficulty, rng: &mut R) -> Puzzle {
     let mut best: Option<(Grid, Grid)> = None;
 
     for _ in 0..MAX_ATTEMPTS {
-        let solution = random_full_grid(rng);
+        let Some(solution) = random_full_grid(rng) else {
+            continue;
+        };
         let givens = remove_clues(&solution, target, rng);
         let clues = givens.filled_count();
 
         if range.contains(&clues) {
-            return Puzzle {
+            return Some(Puzzle {
                 givens,
                 solution,
                 difficulty,
-            };
+            });
         }
 
         let is_better = best
@@ -118,10 +113,9 @@ pub fn generate<R: Rng>(difficulty: Difficulty, rng: &mut R) -> Puzzle {
         }
     }
 
-    let (givens, solution) = best.expect("MAX_ATTEMPTS > 0");
-    Puzzle {
+    best.map(|(givens, solution)| Puzzle {
         givens,
         solution,
         difficulty,
-    }
+    })
 }

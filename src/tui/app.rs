@@ -56,14 +56,11 @@ impl<R: Rng> App<R> {
                     *selected = selected.next();
                     None
                 }
-                Some(MenuCommand::Start) => {
-                    let puzzle = generate(*selected, &mut self.rng);
-                    Some(Screen::Game(Box::new(Game::new(puzzle, now))))
-                }
-                Some(MenuCommand::Pick(diff)) => {
-                    let puzzle = generate(diff, &mut self.rng);
-                    Some(Screen::Game(Box::new(Game::new(puzzle, now))))
-                }
+                //daca generarea esueaza (None), ramanem in meniu
+                Some(MenuCommand::Start) => generate(*selected, &mut self.rng)
+                    .map(|puzzle| Screen::Game(Box::new(Game::new(puzzle, now)))),
+                Some(MenuCommand::Pick(diff)) => generate(diff, &mut self.rng)
+                    .map(|puzzle| Screen::Game(Box::new(Game::new(puzzle, now)))),
                 Some(MenuCommand::Quit) => {
                     self.should_quit = true;
                     None

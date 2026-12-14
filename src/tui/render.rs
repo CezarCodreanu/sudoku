@@ -63,7 +63,9 @@ fn board_lines(game: &Game) -> Vec<Line<'static>> {
         theme::BORDER,
     ));
 
-    for row in 0..9_u8 {
+    //toate cele 81 de pozitii, rand cu rand, impartite in bucati de cate 9
+    let positions: Vec<Pos> = Pos::all().collect();
+    for (row, row_positions) in positions.chunks(9).enumerate() {
         if row > 0 && row % 3 == 0 {
             lines.push(Line::styled(
                 "├─────────┼─────────┼─────────┤",
@@ -72,12 +74,11 @@ fn board_lines(game: &Game) -> Vec<Line<'static>> {
         }
 
         let mut spans = Vec::with_capacity(13);
-        for col in 0..9_u8 {
+        for (col, &pos) in row_positions.iter().enumerate() {
             if col % 3 == 0 {
                 spans.push(Span::styled("│", theme::BORDER));
             }
 
-            let pos = Pos::new(row, col).expect("row si col sunt in 0..9");
             let text = match game.board().get(pos).value() {
                 Some(digit) => format!(" {} ", digit.get()),
                 None => " · ".to_string(),
