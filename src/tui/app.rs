@@ -9,7 +9,7 @@ use std::time::Instant;
 #[derive(Debug, Clone)]
 pub enum Screen {
     Menu { selected: Difficulty },
-    Game(Game),
+    Game(Box<Game>),
 }
 
 #[derive(Debug, Clone)]
@@ -58,11 +58,11 @@ impl<R: Rng> App<R> {
                 }
                 Some(MenuCommand::Start) => {
                     let puzzle = generate(*selected, &mut self.rng);
-                    Some(Screen::Game(Game::new(puzzle, now)))
+                    Some(Screen::Game(Box::new(Game::new(puzzle, now))))
                 }
                 Some(MenuCommand::Pick(diff)) => {
                     let puzzle = generate(diff, &mut self.rng);
-                    Some(Screen::Game(Game::new(puzzle, now)))
+                    Some(Screen::Game(Box::new(Game::new(puzzle, now))))
                 }
                 Some(MenuCommand::Quit) => {
                     self.should_quit = true;

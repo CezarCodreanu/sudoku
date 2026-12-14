@@ -13,6 +13,11 @@ use app::App;
 
 const TICK: Duration = Duration::from_millis(200);
 
+/// ruleaza bucla principala pana cand util iese
+///
+/// # Errors
+///
+/// returneaza o eroare daca desenarea/citirea tastelor esueaza
 pub fn run<R: Rng>(terminal: &mut DefaultTerminal, mut app: App<R>) -> anyhow::Result<()> {
     while !app.should_quit() {
         //rulam TUI pana cand se cere quit

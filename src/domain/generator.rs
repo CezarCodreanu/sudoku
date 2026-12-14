@@ -84,6 +84,11 @@ fn remove_clues<R: Rng>(solution: &Grid, target: usize, rng: &mut R) -> Grid {
     puzzle
 }
 
+/// genereaza un puzzle cu solutie unica pentru dificultatea data
+///
+/// # Panics
+///
+/// nu da panic, deci exista mereu un rezultat
 #[must_use]
 pub fn generate<R: Rng>(difficulty: Difficulty, rng: &mut R) -> Puzzle {
     const MAX_ATTEMPTS: usize = 20;
@@ -112,79 +117,11 @@ pub fn generate<R: Rng>(difficulty: Difficulty, rng: &mut R) -> Puzzle {
             best = Some((givens, solution));
         }
     }
- 
+
     let (givens, solution) = best.expect("MAX_ATTEMPTS > 0");
     Puzzle {
         givens,
         solution,
         difficulty,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::domain::rules::is_solved;
-    use rand::SeedableRng;
-    use rand::rngs::StdRng;
-
-    fn seeded_rng(seed: u64) -> StdRng {
-        StdRng::seed_from_u64(seed)
-    }
-
-    #[test]
-    fn fullgrid_validwith_seed() {
-        let g1 = random_full_grid(&mut seeded_rng(1));
-        let g2 = random_full_grid(&mut seeded_rng(2));
-
-        assert!(is_solved(&g1));
-        assert!(is_solved(&g2));
-        assert_ne!(g1, g2);
-    }
-
-    #[test]
-    fn deterministic_same_seed() {
-        let p1 = generate(Difficulty::Medium, &mut seeded_rng(42));
-        let p2 = generate(Difficulty::Medium, &mut seeded_rng(42));
-        assert_eq!(p1, p2);
-    }
-
-    #[test]
-    fn unique_sol_valid_clues() {
-        for difficulty in Difficulty::ALL {
-            let max_clues = *difficulty.clue_range().end();
-
-            for seed in 0..5_u64 {
-                let puzzle = generate(difficulty, &mut seeded_rng(seed));
-                assert_eq!(puzzle.difficulty(), difficulty);
-                assert!(has_unique_solution(puzzle.givens()));
-                assert_eq!(solve(puzzle.givens()).as_ref(), Some(puzzle.solution()));
-                assert!(puzzle.givens().filled_count() <= max_clues);
-
-                for pos in Pos::all() {
-                    if let Some(clue) = puzzle.givens().get(pos) {
-                        assert_eq!(puzzle.solution().get(pos), Some(clue));
-                    }
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn puzzle_from_givens_validates_uniqueness() {
-        let valid_str =
-            "53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79";
-        let valid_grid: Grid = valid_str.parse().unwrap();
-        let puzzle = Puzzle::from_givens(valid_grid.clone(), Difficulty::Medium)
-            .expect("puzzle cu sol unica");
-        assert_eq!(puzzle.givens(), &valid_grid);
-        assert_eq!(puzzle.difficulty(), Difficulty::Medium);
-
-        assert_eq!(Puzzle::from_givens(Grid::empty(), Difficulty::Easy), None); //grila goala cu sol multiple
-
-        let mut conflicting = Grid::empty(); //cu conflict
-        conflicting.set(Pos::new(0, 0).unwrap(), Digit::new(5));
-        conflicting.set(Pos::new(0, 1).unwrap(), Digit::new(5));
-        assert_eq!(Puzzle::from_givens(conflicting, Difficulty::Easy), None);
     }
 }

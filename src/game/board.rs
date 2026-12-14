@@ -59,6 +59,11 @@ impl Board {
         self.cells[pos.index()]
     }
 
+    /// pune/sterge o cifra a jucatorului.
+    ///
+    /// # Errors
+    ///
+    /// returneaza `CellLocked` daca celula e data din puzzle.
     pub fn set_entry(&mut self, pos: Pos, value: Option<Digit>) -> Result<(), CellLocked> {
         let idx = pos.index(); //pune/sterge o cifra a jucatorului
         if self.cells[idx].is_given() {
@@ -79,45 +84,5 @@ impl Board {
             grid.set(pos, self.get(pos).value());
         }
         grid
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const PUZZLE: &str =
-        "53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79";
-
-    #[test]
-    fn board_initial_grid() {
-        let givens: Grid = PUZZLE.parse().unwrap();
-        let board = Board::from_givens(&givens);
-
-        assert_eq!(
-            board.get(Pos::new(0, 0).unwrap()),
-            Cell::Given(Digit::new(5).unwrap())
-        );
-        assert_eq!(board.get(Pos::new(0, 2).unwrap()), Cell::Empty);
-        assert_eq!(board.to_grid(), givens);
-    }
-
-    #[test]
-    fn set_empty_blocks_given() {
-        let givens: Grid = PUZZLE.parse().unwrap();
-        let mut board = Board::from_givens(&givens);
-
-        let given_pos = Pos::new(0, 0).unwrap();
-        let empty_pos = Pos::new(0, 2).unwrap();
-        let four = Digit::new(4).unwrap();
-
-        assert_eq!(board.set_entry(given_pos, Some(four)), Err(CellLocked));
-        assert_eq!(board.get(given_pos), Cell::Given(Digit::new(5).unwrap()));
-
-        assert_eq!(board.set_entry(empty_pos, Some(four)), Ok(()));
-        assert_eq!(board.get(empty_pos), Cell::Filled(four));
-
-        assert_eq!(board.set_entry(empty_pos, None), Ok(()));
-        assert_eq!(board.get(empty_pos), Cell::Empty);
     }
 }

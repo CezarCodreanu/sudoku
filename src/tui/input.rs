@@ -60,8 +60,10 @@ pub fn map_game_key(key: KeyEvent) -> Option<Command> {
 
         //cifre 1..=9
         KeyCode::Char(c @ '1'..='9') => c
-            .to_digit(10).and_then(|v| u8::try_from(v).ok())
-            .and_then(Digit::new).map(|d| Command::Play(Action::Enter(d))),
+            .to_digit(10)
+            .and_then(|v| u8::try_from(v).ok())
+            .and_then(Digit::new)
+            .map(|d| Command::Play(Action::Enter(d))),
 
         KeyCode::Char('0' | '.') | KeyCode::Backspace | KeyCode::Delete => {
             //stergere, mod verificare
